@@ -5,7 +5,6 @@ EASYActionInitialization::EASYActionInitialization(){}
 EASYActionInitialization::~EASYActionInitialization(){}
 
 void EASYActionInitialization::BuildForMaster() const{
-
 	EASYRunAction *runAction = new EASYRunAction();
 	SetUserAction(runAction);
 }
@@ -17,4 +16,6 @@ void EASYActionInitialization::Build() const{
 
 	EASYRunAction *runAction = new EASYRunAction();
 	SetUserAction(runAction);
+
+	SetUserAction(new EASYTrackingAction(runAction));
 }

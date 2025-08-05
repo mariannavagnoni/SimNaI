@@ -10,6 +10,8 @@
 #include "EASYPhysicsList.hh"
 #include "EASYDetectorConstruction.hh"
 #include "EASYActionInitialization.hh"
+#include "EASYPrimaryGenerator.hh"
+
 
 int main(int argc, char** argv){
 
@@ -30,6 +32,7 @@ int main(int argc, char** argv){
 	// Detector construction
 	runManager->SetUserInitialization(new EASYDetectorConstruction());
 
+
 	if(argc == 1){
 		ui = new G4UIExecutive(argc, argv);
 	}
@@ -42,7 +45,7 @@ int main(int argc, char** argv){
 	if(ui){
 		UImanager->ApplyCommand("/control/execute vis.mac");
 		ui->SessionStart();
-		
+
 	} else {
 		G4String command = "/control/execute ";
 		G4String fileName = argv[1];
@@ -52,6 +55,6 @@ int main(int argc, char** argv){
 	delete ui;
 	delete visManager;
 	delete runManager;
-	
+
 	return 0;
 }

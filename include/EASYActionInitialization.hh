@@ -5,6 +5,7 @@
 #include "EASYRunAction.hh"
 
 #include "EASYPrimaryGenerator.hh"
+#include "EASYTrackingAction.hh"
 
 class EASYActionInitialization : public G4VUserActionInitialization{
 	public:

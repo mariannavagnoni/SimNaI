@@ -29,9 +29,9 @@ class EASYDetectorConstruction : public G4VUserDetectorConstruction{
 		virtual ~EASYDetectorConstruction();
 
 		virtual G4VPhysicalVolume *Construct();
-	
+
 	private:
-		G4LogicalVolume *logicNaI;
+		G4LogicalVolume *logicCrystal;
 
 		virtual void ConstructSDandField();
 };

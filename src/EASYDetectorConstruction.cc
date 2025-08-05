@@ -6,162 +6,207 @@ EASYDetectorConstruction::~EASYDetectorConstruction(){}
 
 G4VPhysicalVolume *EASYDetectorConstruction::Construct(){
 
-	// A boolean variable to check if the geometry overlaps
-	G4bool checkOverlaps = true;
+	// World size
+	G4double fWorldSize = 3.0 * m; // 1 meter
 
-	// Define a pointer to have invisible world volume
-	G4VisAttributes* invis = new G4VisAttributes();
-  invis->SetVisibility(false);
+	// Aluminum external box dimensions
+  G4double box_length = 254*mm;
+  G4double box_side = 109*mm;
+  G4double box_thickness = 1*mm;
 
-  const G4double vacuum_Z = 1.;
-  const G4double vacuum_A = 1.01*g/mole;
-  const G4double vacuum_density = 1.e-25*g/cm3; // universe_mean_density
+  // Aluminum internal box dimensions
+  G4double box_inner_length = box_length - 2*box_thickness;
+  G4double box_inner_side = box_side - 2*box_thickness;
 
-	// nist is a pointer to keep the material inside G4Material and put it inside the world volume
-	G4NistManager *nist = G4NistManager::Instance();
-	G4Material *worldMat = nist->FindOrBuildMaterial("G4_AIR");
-	G4Material *leadMat = nist->FindOrBuildMaterial("G4_Pb");
-	G4Material *detMat = nist->FindOrBuildMaterial("G4_SODIUM_IODIDE");
-	G4Material *coverMat = nist->FindOrBuildMaterial("G4_Al");
-	G4Material *vacuumMat = new G4Material("Galactic", vacuum_Z, vacuum_A, vacuum_density, kStateGas, 273*kelvin, 3.e-18*pascal);
+  // NaI(Tl) crystal dimensions
+  G4double crystal_side = 102*mm;
+  G4double crystal_length = 203*mm;
 
-	// Define fluorine as a material
-	//G4Isotope *F18 = new G4Isotope("F18", 9, 18, 18.000938 * g/mole);
-	//G4Element *elF18 = new G4Element("Fluorine-18", "F18", 1);
-	//elF18->AddIsotope(F18, 100.0 * perCent);
-	//G4Material *F18Mat = new G4Material("F18Mat", 1.51 * g/cm3, 1); // 1 is solid
-	//F18Mat->AddElement(elF18, 100.0 * perCent); // 1 is the number of elements
+  // Support to the base of the crystal dimensions
+  G4double support_side = box_inner_side;
+  G4double support_length = 3.4*mm - box_thickness;
 
-	// Define cobalt as a material
-	G4Isotope *Co60 = new G4Isotope("Co60", 27, 60, 59.933822 * g/mole);
-	G4Element *elCo60 = new G4Element("Cobalt-60", "Co60", 1);
-	elCo60->AddIsotope(Co60, 100.0 * perCent);
-	G4Material *Co60Mat = new G4Material("Co60Mat", 8.9 * g/cm3, 1); // 1 is solid
-	Co60Mat->AddElement(elCo60, 100.0 * perCent); // 1 is the number of elements
+  // Reflector external dimensions
+  G4double reflector_side = box_inner_side;
+  G4double reflector_length = crystal_length;
 
-	// Define the world size
-	G4double xWorld = 1.0 * m;
-	G4double yWorld = 1.0 * m;
-	G4double zWorld = 1.0 * m;
+  // Reflector internal dimensions
+  G4double reflector_inner_side = reflector_side - 2*(3.4*mm - box_thickness);
+  G4double reflector_inner_length = reflector_length;
 
-	// Define the shape of the world
-	/*G4Box takes the half of the total length in x, y, z*/
-	G4Box *solidWorld = new G4Box("solidWorld", 0.5*xWorld, 0.5*yWorld, 0.5*zWorld);
+  // SiPM dimensions
+  G4double SiPM_side = 25*mm;
+  G4double SiPM_length = 1.35*mm;
 
-	// Define the logical volume of the world
-	/*Take the solid volume and apply the material to it*/
-	G4LogicalVolume *logicWorld = new G4LogicalVolume(solidWorld, worldMat, "logicWorld");
-	logicWorld->SetVisAttributes(invis);
+  // Quartz window dimensions
+  G4double quartz_side = crystal_side;
+  G4double quartz_length = 12.5*mm;
 
-	// Define the physical volume of the world
-	/*0 = no rotation, G4ThreeVector() = position of the physical volume in world, 0 = no mother volume, 0 = no copy*/
-	G4VPhysicalVolume *physWorld = new G4PVPlacement(0, G4ThreeVector(0., 0., 0.), logicWorld, "physWorld", 0, false, 0, checkOverlaps);
+  // Lead brick support dimensions
+  G4double xLead = 19.8*cm;
+	G4double yLead = 8.8*cm;
+	G4double zLead = 5.0*cm;
 
-	/* Fluorine source */
-	G4double rSource = 3 * mm;
-	G4double zSource = 3 * mm;
-
-	G4Tubs *solidSource = new G4Tubs("solidSource", 0., 0.5*rSource, 0.5*zSource, 0., 360. * deg);
-	G4LogicalVolume *logicSource = new G4LogicalVolume(solidSource, Co60Mat, "logicSource");
-	G4VPhysicalVolume *physSource = new G4PVPlacement(0, G4ThreeVector(0., 0., -2.7*cm), logicSource, "physSource", logicWorld, false, 0, checkOverlaps);
-
-	G4Colour myAzure(135./255., 206./255., 235./255., 1);
-	G4VisAttributes *SourceVisAtt = new G4VisAttributes(myAzure);
-	SourceVisAtt->SetForceSolid(true);
-	logicSource->SetVisAttributes(SourceVisAtt);
-
-	// Define a lead box with z = 5 cm, x = 19,8 cm and y = 8,8 cm
-	G4double xLead = 19.8 * cm;
-	G4double yLead = 8.8 * cm;
-	G4double zLead = 5.0 * cm;
-
-	G4Box *solidLead = new G4Box("solidLead", 0.5*xLead, 0.5*yLead, 0.5*zLead);
-	//G4LogicalVolume *logicLead = new G4LogicalVolume(solidLead, leadMat, "logicLead");
-	//G4VPhysicalVolume *physLead = new G4PVPlacement(0, G4ThreeVector(0., 0., 0.), logicLead, "physLead", logicWorld, false, 0, checkOverlaps);
-
-	G4double xHole = 8.0 * cm;
+  // Hole in the lead brick
+  G4double xHole = 8.0 * cm;
 	G4double yHole = 0.1 * cm;
 	G4double zHole = 5.0 * cm;
 
-	G4Box *solidHole = new G4Box("solidHole", 0.5*xHole, 0.5*yHole, 0.5*zHole);
-	//G4LogicalVolume *logicHole = new G4LogicalVolume(solidHole, worldMat, "logicHole");
-	//G4VPhysicalVolume *physHole = new G4PVPlacement(0, G4ThreeVector(0., 0., 0.), logicHole, "physHole", logicLead, false, 0, checkOverlaps);
-
-	G4SubtractionSolid* subtraction1 = new G4SubtractionSolid("Subtraction1", solidLead, solidHole);
-
-	G4Colour myBlack(0., 0., 0., 0.5);
-	//G4VisAttributes *holeVisAtt = new G4VisAttributes(myBlack);
-	//holeVisAtt->SetForceSolid(true);
-	//logicHole->SetVisAttributes(holeVisAtt);
-
-	// create a cylinder
-	G4double rCylinder = 4.5 * mm;
+  // Cylindrical collimator in the lead brick
+  G4double rCylinder = 4.5 * mm;
 	G4double zCylinder = 5.0 * cm;
 
-	G4Tubs *solidCylinder = new G4Tubs("solidCylinder", 0., 0.5*rCylinder, 0.5*zCylinder, 0., 360. * deg);
-	//G4LogicalVolume *logicCylinder = new G4LogicalVolume(solidCylinder,  worldMat, "logicCylinder");
-	//G4VPhysicalVolume *physCylinder = new G4PVPlacement(0, G4ThreeVector(0., 0., 0.), logicCylinder, "physCylinder", logicLead, false, 0, checkOverlaps);
-	G4SubtractionSolid* subtraction2 = new G4SubtractionSolid("Subtraction2", subtraction1, solidCylinder);
+  /*
+  // 60Co disk support
+  G4double rCo60 = 1.5*mm;
+  G4double Co60_thickness = 1*mm;
+  */
 
-	G4LogicalVolume *logicLead = new G4LogicalVolume(subtraction2, leadMat, "logicLead");
-	G4VPhysicalVolume *physLead = new G4PVPlacement(0, G4ThreeVector(0., 0., 0.), logicLead, "physLead", logicWorld, false, 0, checkOverlaps);
+  // Check geometry overlaps
+	G4bool checkOverlaps = true;
 
-	G4Colour myGrey(192./255., 192./255., 192./255., 0.5);
-	G4VisAttributes *leadVisAtt = new G4VisAttributes(myGrey);
-	leadVisAtt->SetForceSolid(true);
-	logicLead->SetVisAttributes(leadVisAtt);
+	// For visualization
+	G4VisAttributes* invis = new G4VisAttributes();
+	invis->SetVisibility(false);
 
-	//G4VisAttributes *cylVisAtt = new G4VisAttributes(myBlack);
-	//cylVisAtt->SetForceSolid(true);
-	//logicCylinder->SetVisAttributes(cylVisAtt);
+  // Define materials
+  G4NistManager* nist = G4NistManager::Instance();
 
-	/* NaI(Tl) complete detector */
-	G4double wallThickness = 1.0 * mm;
-	G4double xDetector = 109.0 * mm;
-	G4double yDetector = 109.0 * mm;
-	G4double zDetector = 254.0 * mm;
+  G4Material* matPb = nist->FindOrBuildMaterial("G4_Pb");
+  G4Material* matAl = nist->FindOrBuildMaterial("G4_Al");
+  G4Material* matNaI = nist->FindOrBuildMaterial("G4_SODIUM_IODIDE");
+  G4Material* matQuartz = nist->FindOrBuildMaterial("G4_SILICON_DIOXIDE");
+  G4Material* matMylar = nist->FindOrBuildMaterial("G4_MYLAR"); // Material of the support to the crystal base (?)
+  G4Material* matAir = nist->FindOrBuildMaterial("G4_AIR");
 
-	G4double theta = 90 * degree;
-	G4RotationMatrix *rot = new G4RotationMatrix();
-	rot->rotateX(theta);
+  /*
+  // Define the 60Co isotope
+  G4Isotope* Co60 = new G4Isotope("Co60", 27, 60, 59.9338222*g/mole);
+  G4Element* elCo60 = new G4Element("Cobalt60", "Co60", 1);
+  elCo60->AddIsotope(Co60, 100.*perCent);
+  G4Material* matCo60 = new G4Material("Co60Material", 8.9*g/cm3, 1);
+  matCo60->AddElement(elCo60, 1);
+  */
 
-  //Aluminum Box
-	G4Box *solidOut = new G4Box("solidOut", 0.5*xDetector, 0.5*yDetector, 0.5*zDetector);
-	G4LogicalVolume *logicOut = new G4LogicalVolume(solidOut, coverMat, "logicOut");
-	G4VPhysicalVolume *physOut  = new G4PVPlacement(rot, G4ThreeVector(0.0, -76.4*mm, 79.5*mm), logicOut, "physOut", logicWorld, false, 0, checkOverlaps);
+  // Color creation for visualization
+  G4Colour myGrey(192./255., 192./255., 192./255., 0.3);
+  G4Colour myYellow(1.0, 1.0, 0.0, 0.3);
+  G4Colour myCyan(0.5, 0.8, 0.9, 0.3);
+  G4Colour myViolet(0.294, 0.0, 0.510, 0.3);
+  G4Colour myBlack(0.0, 0.0, 0.0, 0.3);
+  G4Colour myBrown(165.0/255.0, 42.0/255.0, 42.0/255.0, 0.3);
+  G4Colour myLavander(0.902, 0.902, 0.980, 0.3);
+  G4Colour myGreen(0.0, 1.0, 0.0, 0.3);
 
-	G4VisAttributes *OutVisAtt = new G4VisAttributes(myGrey);
-	OutVisAtt->SetForceSolid(true);
-	logicOut->SetVisAttributes(OutVisAtt);
+  /*World definition*/
+	G4Box *solidWorld = new G4Box("solidWorld", fWorldSize/2, fWorldSize/2, fWorldSize/2);
+	G4LogicalVolume *logicWorld = new G4LogicalVolume(solidWorld, matAir, "logicWorld");
+	logicWorld->SetVisAttributes(invis);
+	G4VPhysicalVolume *physWorld = new G4PVPlacement(0, G4ThreeVector(0., 0., 0.), logicWorld, "physWorld", 0, false, 0, checkOverlaps);
 
-  G4Box *solidIn = new G4Box("solidIn", 0.5*(xDetector) - wallThickness, 0.5*(yDetector) - wallThickness, 0.5*(zDetector) - wallThickness);
-  G4LogicalVolume *logicIn = new G4LogicalVolume (solidIn, vacuumMat, "logicIn");
-	G4PVPlacement *physIn = new G4PVPlacement(0, G4ThreeVector(0, 0, 0.*mm), logicIn, "logicIn", logicOut, false,  0, checkOverlaps);
+  /*
+  // 60Co SOURCE CONSTRUCTION
+  G4Tubs* solidSource = new G4Tubs("Co60Disk", 0., rCo60, Co60_thickness/2, 0., 360.*deg);
+  G4LogicalVolume* logicSource = new G4LogicalVolume(solidSource, matCo60, "Co60DiskLV");
+  G4ThreeVector sourcePosition(0., -104.5*mm, -22.1*mm);
+  new G4PVPlacement(nullptr, sourcePosition, logicSource, "Co60DiskPV", logicWorld, false, 0, checkOverlaps);
+  */
 
-	//G4VisAttributes *InVisAtt = new G4VisAttributes(myAzure);
-	//InVisAtt->SetForceSolid(true);
-	//logicIn->SetVisAttributes(InVisAtt);
-  logicIn->SetVisAttributes(invis); // vacuum inside is invisible
+	// LEAD BRICK CONSTRUCTION
+  // Pb brick with a hole and a cylindrical collimator
+	G4Box *solidLead = new G4Box("solidLead", xLead/2, yLead/2, zLead/2);
+  G4Box *solidHole = new G4Box("solidHole", xHole/2, yHole/2, zHole/2);
+  G4SubtractionSolid* subtraction1 = new G4SubtractionSolid("Subtraction1", solidLead, solidHole); // subraction of the hole from the lead brick
+  G4Tubs *solidCylinder = new G4Tubs("solidCylinder", 0., 0.5*rCylinder, 0.5*zCylinder, 0., 360. * deg);
+  G4SubtractionSolid* subtraction2 = new G4SubtractionSolid("Subtraction2", subtraction1, solidCylinder); // subraction of the cylindrical collimator from the lead brick
 
-  // NaI(Tl) crystal
-  G4double xNaI = 102.0 * mm;
-	G4double yNaI = 102.0 * mm;
-	G4double zNaI = 203.0 * mm;
+  // Create logical volume and physical volume using the subtracted solid volume
+  G4LogicalVolume *logicLead = new G4LogicalVolume(subtraction2, matPb, "logicLead");
 
-	G4Box *solidNaI = new G4Box("solidNaI", 0.5*xNaI, 0.5*yNaI, 0.5*zNaI);
-	logicNaI = new G4LogicalVolume(solidNaI, detMat, "logicNaI");
-	G4PVPlacement *physNaI = new G4PVPlacement(0, G4ThreeVector(0, 0, 0.*mm - 23.8*mm), logicNaI, "logicNaI", logicIn, false, 1, checkOverlaps);
+  // Define the Pb brick position respet to the detector one
+  G4double brick_y = (box_side/2) + (zLead/2);
+  G4double brick_position = -22.1*mm; // The center of the Pb brick is at the NaI(Tl) crystal
 
-  G4VisAttributes *NaIVisAtt = new G4VisAttributes(myAzure);
-	NaIVisAtt->SetForceSolid(true);
-	logicNaI->SetVisAttributes(NaIVisAtt);
+  // Angle definition to rotate the crystal
+  G4RotationMatrix* rot = new G4RotationMatrix();
+  rot->rotateX(90.*deg);
+  rot->rotateZ(180.*deg);
+
+  G4VPhysicalVolume *physLead = new G4PVPlacement(rot, G4ThreeVector(0., -brick_y, brick_position), logicLead, "physLead", logicWorld, false, 0, checkOverlaps);
+  G4VisAttributes *leadVisAtt = new G4VisAttributes(myGrey);
+  leadVisAtt->SetForceSolid(true);
+  logicLead->SetVisAttributes(leadVisAtt);
+
+  // NaI(Tl) CRYSTAL CONSTRUCTION
+  // Create detector components
+  G4Box* solidExternalAlBox = new G4Box("ExternalAlBox", box_side/2, box_side/2, box_length/2);
+  G4Box* solidInnerAlBox = new G4Box("InnerAlBox", box_inner_side/2, box_inner_side/2, box_inner_length/2);
+  G4SubtractionSolid* solidAlBox = new G4SubtractionSolid("AlBox", solidExternalAlBox, solidInnerAlBox);
+  G4Box* solidExternalReflector = new G4Box("ExternalReflector", reflector_side/2, reflector_side/2, reflector_length/2);
+  G4Box* solidInnerReflector = new G4Box("InnerReflector", reflector_inner_side/2, reflector_inner_side/2, reflector_inner_length/2);
+  G4SubtractionSolid* solidReflector = new G4SubtractionSolid("Reflector", solidExternalReflector, solidInnerReflector);
+  G4Box* solidCrystal = new G4Box("Crystal", crystal_side/2, crystal_side/2, crystal_length/2);
+  G4Box* solidQuartz = new G4Box("Quartz", quartz_side/2, quartz_side/2, quartz_length/2);
+  G4Box* solidSiPM = new G4Box("SiPM", SiPM_side/2, SiPM_side/2, SiPM_length/2);
+  G4Box* solidSupport = new G4Box("Support", support_side/2, support_side/2, support_length/2);
+
+  // Create logical volumes
+  G4LogicalVolume* logicAlBox = new G4LogicalVolume(solidAlBox, matPb, "AlBox");
+  G4LogicalVolume* logicReflector = new G4LogicalVolume(solidReflector, matMylar, "Reflector");
+  logicCrystal = new G4LogicalVolume(solidCrystal, matNaI, "Crystal");
+  G4LogicalVolume* logicQuartz = new G4LogicalVolume(solidQuartz, matQuartz, "Quartz");
+  G4LogicalVolume* logicSiPM = new G4LogicalVolume(solidSiPM, matAl, "SiPM");
+  G4LogicalVolume* logicSupport = new G4LogicalVolume(solidSupport, matAl, "Support");
+
+  // Set visualization attributes
+  G4VisAttributes *AlBoxVisAtt = new G4VisAttributes(myGrey);
+  AlBoxVisAtt->SetForceSolid(true);
+  logicAlBox->SetVisAttributes(AlBoxVisAtt);
+  //G4VisAttributes *ReflectorVisAtt = new G4VisAttributes(myYellow);
+  //ReflectorVisAtt->SetForceSolid(true);
+  //logicReflector->SetVisAttributes(ReflectorVisAtt);
+  logicReflector->SetVisAttributes(invis); // invisible reflector
+  G4VisAttributes *CrystalVisAtt = new G4VisAttributes(myCyan);
+  CrystalVisAtt->SetForceSolid(true);
+  logicCrystal->SetVisAttributes(CrystalVisAtt);
+  G4VisAttributes *QuartzVisAtt = new G4VisAttributes(myLavander);
+  QuartzVisAtt->SetForceSolid(true);
+  logicQuartz->SetVisAttributes(QuartzVisAtt);
+  G4VisAttributes *SiPMVisAtt = new G4VisAttributes(myBlack);
+  SiPMVisAtt->SetForceSolid(true);
+  logicSiPM->SetVisAttributes(SiPMVisAtt);
+  G4VisAttributes *SupportVisAtt = new G4VisAttributes(myViolet);
+  SupportVisAtt->SetForceSolid(true);
+  logicSupport->SetVisAttributes(SupportVisAtt);
+
+  // Define detector component positions relative to Al box that is in the center of the world volume
+  G4double albox_z = 0.0*mm;
+  G4double crystal_z = -22.1*mm;
+  G4double reflector_z = crystal_z;
+  G4double quartz_z = 79.4*mm + (quartz_length/2);
+  G4double SiPM_z = quartz_z + (quartz_length/2) + (SiPM_length/2);
+  G4double support_z = 22.1*mm + (crystal_length/2) + (support_length/2);
+
+  // Angle definition to rotate the crystal
+  G4RotationMatrix* rotZ = new G4RotationMatrix();
+  rotZ->rotateZ(90.*deg);
+
+  // Place detector components
+  new G4PVPlacement(rotZ, G4ThreeVector(0, 0, albox_z), logicAlBox, "AlBox", logicWorld, false, 0, true);
+  new G4PVPlacement(0, G4ThreeVector(0, 0, reflector_z), logicReflector, "Reflector", logicWorld, false, 0, true);
+  new G4PVPlacement(0, G4ThreeVector(0, 0, crystal_z), logicCrystal, "Crystal", logicWorld, false, 0, true);
+  new G4PVPlacement(0, G4ThreeVector(0, 0, quartz_z), logicQuartz, "Quartz", logicWorld, false, 0, true);
+  new G4PVPlacement(0, G4ThreeVector(0, 0, SiPM_z), logicSiPM, "SiPM", logicWorld, false, 0, true);
+  new G4PVPlacement(0, G4ThreeVector(0, 0, -support_z), logicSupport, "Support", logicWorld, false, 0, true);
 
 	return physWorld;
 }
 
 void EASYDetectorConstruction::ConstructSDandField(){
 
+  // Create and register the sensitive detector
 	EASYSensitiveDetector *sensDet = new EASYSensitiveDetector("SensitiveDetector"); // Define the sensitive detector
-	logicNaI->SetSensitiveDetector(sensDet);
+	logicCrystal->SetSensitiveDetector(sensDet); // logicCrystal è private memeber of EASYDetectorConstruction.hh and you can connect the sensitive detector to it
 	G4SDManager::GetSDMpointer()->AddNewDetector(sensDet);
+
 }
