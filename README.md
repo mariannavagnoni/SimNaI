@@ -8,7 +8,6 @@ The code is tested with the latest version of Geant4 installed with conda:
 conda install geant4
 ```
 
-
 ## Usage
 
 Create a build directory and enter into it:
@@ -30,3 +29,10 @@ cmake ..
 make
 ./sim run.mac
 ```
+
+## Simulation details 
+
+If you want to simulate the 60Co source in a different position you have to change the position where you generate the source, but also the Pb brick position.
+- source position is in EASYPrimaryGenerator.cc
+- Pb brick position is in EASYDetectorConstruction.cc
+- name of the .root file where you save everything is in EASYRunAction.cc
